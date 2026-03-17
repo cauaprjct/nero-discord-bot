@@ -1,0 +1,11 @@
+run = "npm run build && npm start"
+entrypoint = "src/index.ts"
+
+[nix]
+channel = "stable-23_11"
+
+[env]
+NODE_ENV = "production"
+
+[deployment]
+run = ["sh", "-c", "npm run build && npm run db:migrate && npm start"]

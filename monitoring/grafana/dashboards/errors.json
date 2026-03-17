@@ -1,0 +1,271 @@
+{
+  "dashboard": {
+    "title": "Nero Bot - Errors & Alerts",
+    "tags": ["nero", "errors", "alerts"],
+    "timezone": "browser",
+    "schemaVersion": 16,
+    "version": 0,
+    "refresh": "30s",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Error Rate Over Time",
+        "type": "graph",
+        "gridPos": { "x": 0, "y": 0, "w": 24, "h": 8 },
+        "targets": [
+          {
+            "expr": "avg(nero_error_rate) by (tenant_id)",
+            "legendFormat": "Tenant {{tenant_id}}"
+          }
+        ],
+        "yaxes": [
+          { "format": "percentunit", "label": "Error Rate" },
+          { "format": "short" }
+        ],
+        "alert": {
+          "conditions": [
+            {
+              "evaluator": {
+                "params": [0.05],
+                "type": "gt"
+              },
+              "operator": {
+                "type": "and"
+              },
+              "query": {
+                "params": ["A", "5m", "now"]
+              },
+              "reducer": {
+                "params": [],
+                "type": "avg"
+              },
+              "type": "query"
+            }
+          ],
+          "executionErrorState": "alerting",
+          "frequency": "1m",
+          "handler": 1,
+          "name": "High Error Rate",
+          "noDataState": "no_data",
+          "notifications": []
+        }
+      },
+      {
+        "id": 2,
+        "title": "Command Errors by Type",
+        "type": "bargauge",
+        "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "topk(10, sum(rate(nero_command_errors_total[5m])) by (error_type))",
+            "legendFormat": "{{error_type}}"
+          }
+        ],
+        "options": {
+          "orientation": "horizontal",
+          "displayMode": "gradient"
+        }
+      },
+      {
+        "id": 3,
+        "title": "API Errors by Service",
+        "type": "bargauge",
+        "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "sum(rate(nero_api_call_errors_total[5m])) by (service)",
+            "legendFormat": "{{service}}"
+          }
+        ],
+        "options": {
+          "orientation": "horizontal",
+          "displayMode": "gradient"
+        }
+      },
+      {
+        "id": 4,
+        "title": "Circuit Breaker States",
+        "type": "table",
+        "gridPos": { "x": 0, "y": 16, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "nero_circuit_breaker_state",
+            "format": "table",
+            "instant": true
+          }
+        ],
+        "transformations": [
+          {
+            "id": "organize",
+            "options": {
+              "excludeByName": {
+                "Time": true,
+                "__name__": true,
+                "instance": true,
+                "job": true
+              },
+              "indexByName": {
+                "tenant_id": 0,
+                "service": 1,
+                "Value": 2
+              },
+              "renameByName": {
+                "tenant_id": "Tenant",
+                "service": "Service",
+                "Value": "State"
+              }
+            }
+          },
+          {
+            "id": "calculateField",
+            "options": {
+              "mode": "reduceRow",
+              "reduce": {
+                "reducer": "lastNotNull"
+              },
+              "replaceFields": false,
+              "binary": {
+                "left": "State",
+                "operator": "==",
+                "reducer": "sum",
+                "right": "0"
+              },
+              "alias": "Status",
+              "mode": "binary"
+            }
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Failed API Calls (Last Hour)",
+        "type": "table",
+        "gridPos": { "x": 12, "y": 16, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "topk(20, sum(increase(nero_api_calls_total{status_code=~\"4..|5..\"}[1h])) by (tenant_id, service, endpoint, status_code))",
+            "format": "table",
+            "instant": true
+          }
+        ],
+        "transformations": [
+          {
+            "id": "organize",
+            "options": {
+              "excludeByName": {
+                "Time": true
+              },
+              "indexByName": {
+                "tenant_id": 0,
+                "service": 1,
+                "endpoint": 2,
+                "status_code": 3,
+                "Value": 4
+              },
+              "renameByName": {
+                "tenant_id": "Tenant",
+                "service": "Service",
+                "endpoint": "Endpoint",
+                "status_code": "Status",
+                "Value": "Count"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "Moderation False Positives",
+        "type": "graph",
+        "gridPos": { "x": 0, "y": 24, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "sum(rate(nero_moderation_false_positives_total[5m])) by (violation_type)",
+            "legendFormat": "{{violation_type}}"
+          }
+        ],
+        "yaxes": [
+          { "format": "ops", "label": "False Positives/sec" },
+          { "format": "short" }
+        ]
+      },
+      {
+        "id": 7,
+        "title": "Error Distribution by Tenant",
+        "type": "piechart",
+        "gridPos": { "x": 12, "y": 24, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "sum(increase(nero_command_errors_total[1h])) by (tenant_id)",
+            "legendFormat": "Tenant {{tenant_id}}"
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "title": "Recent Errors Timeline",
+        "type": "logs",
+        "gridPos": { "x": 0, "y": 32, "w": 24, "h": 8 },
+        "targets": [
+          {
+            "expr": "{job=\"nero-bot\"} |= \"error\" or \"ERROR\" or \"Error\"",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "showTime": true,
+          "showLabels": false,
+          "showCommonLabels": false,
+          "wrapLogMessage": true,
+          "prettifyLogMessage": false,
+          "enableLogDetails": true,
+          "dedupStrategy": "none",
+          "sortOrder": "Descending"
+        }
+      },
+      {
+        "id": 9,
+        "title": "System Health Indicators",
+        "type": "stat",
+        "gridPos": { "x": 0, "y": 40, "w": 24, "h": 4 },
+        "targets": [
+          {
+            "expr": "up{job=\"nero-bot\"}",
+            "legendFormat": "Bot Status"
+          },
+          {
+            "expr": "up{job=\"postgres\"}",
+            "legendFormat": "Database Status"
+          },
+          {
+            "expr": "up{job=\"redis\"}",
+            "legendFormat": "Redis Status"
+          }
+        ],
+        "options": {
+          "graphMode": "none",
+          "colorMode": "background"
+        },
+        "fieldConfig": {
+          "defaults": {
+            "mappings": [
+              {
+                "type": "value",
+                "options": {
+                  "0": {
+                    "text": "DOWN",
+                    "color": "red"
+                  },
+                  "1": {
+                    "text": "UP",
+                    "color": "green"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,156 @@
+groups:
+  - name: nero_bot_alerts
+    interval: 30s
+    rules:
+      # High error rate alert
+      - alert: HighErrorRate
+        expr: nero_error_rate > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High error rate detected for tenant {{ $labels.tenant_id }}"
+          description: "Error rate is {{ $value | humanizePercentage }} for tenant {{ $labels.tenant_id }}"
+
+      # Critical error rate alert
+      - alert: CriticalErrorRate
+        expr: nero_error_rate > 0.10
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical error rate detected for tenant {{ $labels.tenant_id }}"
+          description: "Error rate is {{ $value | humanizePercentage }} for tenant {{ $labels.tenant_id }}"
+
+      # API call failures
+      - alert: HighAPIFailureRate
+        expr: |
+          sum(rate(nero_api_call_errors_total[5m])) by (tenant_id, service) /
+          sum(rate(nero_api_calls_total[5m])) by (tenant_id, service) > 0.10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High API failure rate for {{ $labels.service }}"
+          description: "API {{ $labels.service }} has {{ $value | humanizePercentage }} failure rate for tenant {{ $labels.tenant_id }}"
+
+      # Circuit breaker open
+      - alert: CircuitBreakerOpen
+        expr: nero_circuit_breaker_state == 2
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Circuit breaker open for {{ $labels.service }}"
+          description: "Circuit breaker for {{ $labels.service }} is open for tenant {{ $labels.tenant_id }}"
+
+      # Slow command execution
+      - alert: SlowCommandExecution
+        expr: |
+          histogram_quantile(0.95, 
+            sum(rate(nero_command_duration_seconds_bucket[5m])) by (tenant_id, command_name, le)
+          ) > 5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Slow command execution detected"
+          description: "Command {{ $labels.command_name }} p95 latency is {{ $value }}s for tenant {{ $labels.tenant_id }}"
+
+      # High API token usage
+      - alert: HighAPITokenUsage
+        expr: rate(nero_api_tokens_used_total[1h]) > 100000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High API token usage for {{ $labels.service }}"
+          description: "Service {{ $labels.service }} is using {{ $value }} tokens/hour for tenant {{ $labels.tenant_id }}"
+
+      # High API cost
+      - alert: HighAPICost
+        expr: rate(nero_api_cost_total[1h]) > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High API cost for {{ $labels.service }}"
+          description: "Service {{ $labels.service }} is costing ${{ $value }}/hour for tenant {{ $labels.tenant_id }}"
+
+      # High moderation action rate
+      - alert: HighModerationActionRate
+        expr: rate(nero_moderation_actions_total[5m]) > 10
+        for: 10m
+        labels:
+          severity: info
+        annotations:
+          summary: "High moderation action rate"
+          description: "Moderation actions are at {{ $value }}/s for tenant {{ $labels.tenant_id }}"
+
+      # Bot instance down
+      - alert: BotInstanceDown
+        expr: up{job="nero-bot"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Bot instance is down"
+          description: "Nero bot instance {{ $labels.instance }} is not responding"
+
+      # High memory usage
+      - alert: HighMemoryUsage
+        expr: |
+          (process_resident_memory_bytes / 1024 / 1024 / 1024) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage"
+          description: "Bot is using {{ $value }}GB of memory"
+
+      # Database connection pool exhaustion
+      - alert: DatabaseConnectionPoolExhausted
+        expr: |
+          pg_stat_database_numbackends / pg_settings_max_connections > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Database connection pool near exhaustion"
+          description: "Database connection pool is {{ $value | humanizePercentage }} full"
+
+  - name: system_alerts
+    interval: 30s
+    rules:
+      # High CPU usage
+      - alert: HighCPUUsage
+        expr: |
+          100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage on {{ $labels.instance }}"
+          description: "CPU usage is {{ $value }}% on {{ $labels.instance }}"
+
+      # High disk usage
+      - alert: HighDiskUsage
+        expr: |
+          (node_filesystem_avail_bytes / node_filesystem_size_bytes) * 100 < 20
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low disk space on {{ $labels.instance }}"
+          description: "Only {{ $value }}% disk space available on {{ $labels.instance }}"
+
+      # Redis memory usage
+      - alert: HighRedisMemoryUsage
+        expr: |
+          redis_memory_used_bytes / redis_memory_max_bytes > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High Redis memory usage"
+          description: "Redis is using {{ $value | humanizePercentage }} of max memory"

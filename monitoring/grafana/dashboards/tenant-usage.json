@@ -1,0 +1,205 @@
+{
+  "dashboard": {
+    "title": "Nero Bot - Tenant Usage",
+    "tags": ["nero", "tenant", "usage"],
+    "timezone": "browser",
+    "schemaVersion": 16,
+    "version": 0,
+    "refresh": "1m",
+    "templating": {
+      "list": [
+        {
+          "name": "tenant_id",
+          "type": "query",
+          "datasource": "Prometheus",
+          "query": "label_values(nero_commands_total, tenant_id)",
+          "refresh": 1,
+          "multi": false,
+          "includeAll": false
+        }
+      ]
+    },
+    "panels": [
+      {
+        "id": 1,
+        "title": "Commands by Type",
+        "type": "piechart",
+        "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "sum(nero_commands_total{tenant_id=\"$tenant_id\"}) by (command_name)",
+            "legendFormat": "{{command_name}}"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Command Success Rate",
+        "type": "gauge",
+        "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "sum(nero_commands_total{tenant_id=\"$tenant_id\",status=\"success\"}) / sum(nero_commands_total{tenant_id=\"$tenant_id\"})",
+            "legendFormat": "Success Rate"
+          }
+        ],
+        "options": {
+          "showThresholdLabels": false,
+          "showThresholdMarkers": true
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percentunit",
+            "min": 0,
+            "max": 1,
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                { "value": 0, "color": "red" },
+                { "value": 0.9, "color": "yellow" },
+                { "value": 0.95, "color": "green" }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 3,
+        "title": "API Token Usage (Hourly)",
+        "type": "graph",
+        "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "sum(rate(nero_api_tokens_used_total{tenant_id=\"$tenant_id\"}[1h])) by (service)",
+            "legendFormat": "{{service}}"
+          }
+        ],
+        "yaxes": [
+          { "format": "short", "label": "Tokens/hour" },
+          { "format": "short" }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "API Cost (Hourly)",
+        "type": "graph",
+        "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "sum(rate(nero_api_cost_total{tenant_id=\"$tenant_id\"}[1h])) by (service)",
+            "legendFormat": "{{service}}"
+          }
+        ],
+        "yaxes": [
+          { "format": "currencyUSD", "label": "Cost/hour" },
+          { "format": "short" }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Moderation Actions by Type",
+        "type": "bargauge",
+        "gridPos": { "x": 0, "y": 16, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "sum(nero_moderation_actions_total{tenant_id=\"$tenant_id\"}) by (action_type)",
+            "legendFormat": "{{action_type}}"
+          }
+        ],
+        "options": {
+          "orientation": "horizontal",
+          "displayMode": "gradient"
+        }
+      },
+      {
+        "id": 6,
+        "title": "Violations Detected by Type",
+        "type": "bargauge",
+        "gridPos": { "x": 12, "y": 16, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "sum(nero_moderation_violations_detected_total{tenant_id=\"$tenant_id\"}) by (violation_type)",
+            "legendFormat": "{{violation_type}}"
+          }
+        ],
+        "options": {
+          "orientation": "horizontal",
+          "displayMode": "gradient"
+        }
+      },
+      {
+        "id": 7,
+        "title": "Messages Processed Over Time",
+        "type": "graph",
+        "gridPos": { "x": 0, "y": 24, "w": 24, "h": 8 },
+        "targets": [
+          {
+            "expr": "sum(rate(nero_messages_processed_total{tenant_id=\"$tenant_id\"}[5m])) by (channel_id)",
+            "legendFormat": "Channel {{channel_id}}"
+          }
+        ],
+        "yaxes": [
+          { "format": "ops", "label": "Messages/sec" },
+          { "format": "short" }
+        ]
+      },
+      {
+        "id": 8,
+        "title": "User Activity",
+        "type": "graph",
+        "gridPos": { "x": 0, "y": 32, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "nero_active_users{tenant_id=\"$tenant_id\"}",
+            "legendFormat": "Active Users"
+          },
+          {
+            "expr": "sum(rate(nero_user_joins_total{tenant_id=\"$tenant_id\"}[1h]))",
+            "legendFormat": "Joins/hour"
+          },
+          {
+            "expr": "sum(rate(nero_user_leaves_total{tenant_id=\"$tenant_id\"}[1h]))",
+            "legendFormat": "Leaves/hour"
+          }
+        ],
+        "yaxes": [
+          { "format": "short", "label": "Count" },
+          { "format": "short" }
+        ]
+      },
+      {
+        "id": 9,
+        "title": "Command Errors",
+        "type": "table",
+        "gridPos": { "x": 12, "y": 32, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "topk(10, sum(nero_command_errors_total{tenant_id=\"$tenant_id\"}) by (command_name, error_type))",
+            "format": "table",
+            "instant": true
+          }
+        ],
+        "transformations": [
+          {
+            "id": "organize",
+            "options": {
+              "excludeByName": {
+                "Time": true
+              },
+              "indexByName": {
+                "command_name": 0,
+                "error_type": 1,
+                "Value": 2
+              },
+              "renameByName": {
+                "command_name": "Command",
+                "error_type": "Error Type",
+                "Value": "Count"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
