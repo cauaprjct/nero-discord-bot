@@ -1,0 +1,109 @@
+# ============================================
+# COMANDOS PARA PUBLICAR NO GITHUB
+# ============================================
+# Copie e cole estes comandos no terminal
+# Substitua SEU-USUARIO pelo seu username do GitHub
+
+# 1. CRIAR REPOSITÓRIO NO GITHUB
+# Acesse: https://github.com/new
+# Nome: nero-discord-bot
+# Descrição: Bot Discord modular multi-tenant com IA (Gemini 2.0), loja automatizada, whitelist Roblox, sistema de organizações e monitoramento completo
+# Visibilidade: Public
+# NÃO marque nenhuma opção adicional
+# Clique em "Create repository"
+
+# 2. CONECTAR E FAZER PUSH
+cd nero-discord
+git remote add origin https://github.com/SEU-USUARIO/nero-discord-bot.git
+git branch -M main
+git push -u origin main
+
+# 3. VERIFICAR SE .ENV NÃO FOI COMMITADO (deve retornar vazio)
+git log --all --full-history -- .env
+
+# 4. ADICIONAR TOPICS NO GITHUB
+# Vá em Settings > Topics e adicione:
+# discord-bot, discord-js, typescript, gemini-ai, multi-tenant, postgresql, redis, mercadopago, roblox, saas
+
+# 5. CRIAR PRIMEIRA RELEASE (OPCIONAL)
+git tag -a v1.0.0 -m "Release v1.0.0 - Initial public release"
+git push origin v1.0.0
+
+# 6. TESTAR CLONE (em outra pasta)
+cd ..
+git clone https://github.com/SEU-USUARIO/nero-discord-bot.git teste-clone
+cd teste-clone
+npm install
+# Verifique se o .env não existe (deve usar .env.example)
+
+# ============================================
+# COMANDOS ÚTEIS
+# ============================================
+
+# Ver status do repositório
+git status
+
+# Ver histórico de commits
+git log --oneline -10
+
+# Ver remotes configurados
+git remote -v
+
+# Ver branches
+git branch -a
+
+# Ver último commit
+git show HEAD
+
+# Ver arquivos ignorados
+git status --ignored
+
+# Verificar se arquivo específico foi commitado
+git log --all --full-history -- NOME_DO_ARQUIVO
+
+# ============================================
+# TROUBLESHOOTING
+# ============================================
+
+# Se o push falhar com "repository not found":
+# 1. Verifique se o repositório foi criado no GitHub
+# 2. Verifique se o username está correto no remote
+# 3. Verifique suas credenciais do GitHub
+
+# Se o .env foi commitado por engano:
+git filter-branch --force --index-filter "git rm --cached --ignore-unmatch .env" --prune-empty --tag-name-filter cat -- --all
+git push origin --force --all
+
+# Se quiser remover o remote e adicionar novamente:
+git remote remove origin
+git remote add origin https://github.com/SEU-USUARIO/nero-discord-bot.git
+
+# ============================================
+# PRÓXIMOS PASSOS APÓS PUBLICAÇÃO
+# ============================================
+
+# 1. Adicionar descrição e website no GitHub
+# 2. Habilitar Issues
+# 3. Habilitar Discussions
+# 4. Criar templates de issue
+# 5. Adicionar GitHub Actions para CI/CD
+# 6. Criar Wiki com tutoriais
+# 7. Divulgar em comunidades (Reddit, Discord, Dev.to)
+# 8. Adicionar badges ao README
+# 9. Criar roadmap público
+# 10. Configurar GitHub Sponsors (opcional)
+
+# ============================================
+# BADGES PARA ADICIONAR AO README
+# ============================================
+# Substitua SEU-USUARIO e adicione ao topo do README.md:
+
+[![GitHub stars](https://img.shields.io/github/stars/SEU-USUARIO/nero-discord-bot?style=social)](https://github.com/SEU-USUARIO/nero-discord-bot)
+[![GitHub forks](https://img.shields.io/github/forks/SEU-USUARIO/nero-discord-bot?style=social)](https://github.com/SEU-USUARIO/nero-discord-bot/fork)
+[![GitHub issues](https://img.shields.io/github/issues/SEU-USUARIO/nero-discord-bot)](https://github.com/SEU-USUARIO/nero-discord-bot/issues)
+[![GitHub license](https://img.shields.io/github/license/SEU-USUARIO/nero-discord-bot)](https://github.com/SEU-USUARIO/nero-discord-bot/blob/main/LICENSE)
+[![GitHub last commit](https://img.shields.io/github/last-commit/SEU-USUARIO/nero-discord-bot)](https://github.com/SEU-USUARIO/nero-discord-bot/commits/main)
+
+# ============================================
+# FIM
+# ============================================
