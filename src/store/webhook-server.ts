@@ -12,7 +12,7 @@ import { PaymentService } from './payment.service';
  * Mercado Pago payment notifications (webhooks).
  *
  * Uses Node.js built-in http module (no Express needed) to keep
- * dependencies minimal for GGMax buyers.
+ * dependencies minimal.
  *
  * Endpoints:
  * - POST /webhook/mercadopago  → payment notifications

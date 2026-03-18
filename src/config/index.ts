@@ -31,11 +31,7 @@ export interface Config {
   security: {
     jwtSecret: string;
   };
-  license: {
-    enabled: boolean;
-    key: string;
-    apiUrl: string;
-  };
+
   store: {
     enabled: boolean;
     mpAccessToken: string;
@@ -101,11 +97,7 @@ const config: Config = {
       return 'dev-only-secret-do-not-use-in-production';
     })(),
   },
-  license: {
-    enabled: process.env.LICENSE_VALIDATION_ENABLED !== 'false',
-    key: process.env.LICENSE_KEY || '',
-    apiUrl: process.env.LICENSE_API_URL || 'https://license-api.railway.app/api/validate',
-  },
+
   store: {
     enabled: process.env.STORE_ENABLED !== 'false',
     mpAccessToken: process.env.MERCADOPAGO_ACCESS_TOKEN || '',

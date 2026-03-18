@@ -17,7 +17,7 @@ import { ProductService } from './product.service';
  * - Provides usage instructions
  * - Keeps the buyer engaged (reduces cancellations)
  *
- * This is a UNIQUE differentiator on GGMax — no other bot does this.
+ * An exclusive feature setting this bot apart from others.
  */
 export class AISalesService {
   private saleService: SaleService;

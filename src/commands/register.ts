@@ -35,7 +35,6 @@ import { LockCommand } from './implementations/admin/LockCommand';
 import { UnlockCommand } from './implementations/admin/UnlockCommand';
 import { AnnounceCommand } from './implementations/admin/AnnounceCommand';
 import { NickCommand } from './implementations/admin/NickCommand';
-import { LicenseCommand } from './implementations/admin/license';
 
 /**
  * Register all commands for a tenant.
@@ -76,7 +75,6 @@ export function registerAllCommands(handler: CommandHandler, tenantId: TenantId)
     UnlockCommand,
     AnnounceCommand,
     NickCommand,
-    LicenseCommand,
   ];
 
   let registered = 0;

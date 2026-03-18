@@ -6,8 +6,6 @@ import cache from './database/redis';
 import { CommandHandler } from './commands/CommandHandler';
 import { registerAllCommands } from './commands/register';
 
-// License module imports
-import { LicenseManager } from './license';
 
 // Store module imports
 import {
@@ -41,7 +39,7 @@ import { registerOrgCommands } from './orgs/register';
 
 let client: Client | null = null;
 let commandHandler: CommandHandler | null = null;
-let licenseManager: LicenseManager | null = null;
+
 let saleService: SaleService | null = null;
 let aiSalesService: AISalesService | null = null;
 let webhookServer: WebhookServer | null = null;
@@ -65,40 +63,6 @@ async function bootstrap(): Promise<void> {
     const cacheType = config.redis.enabled ? 'Redis' : 'In-memory cache';
     logger.info(`${cacheType} connected`);
 
-    // ── Validate License ───────────────────────────────────────────────────
-    if (config.license.enabled) {
-      if (!config.license.key) {
-        throw new Error(
-          'LICENSE_KEY is required when LICENSE_VALIDATION_ENABLED=true.\n' +
-            'Please set your license key in the .env file.\n' +
-            'Format: LICENSE_KEY=XXXX-XXXX-XXXX-XXXX\n\n' +
-            'To obtain a license, visit: https://seu-site.com/comprar\n' +
-            'For development, you can set LICENSE_VALIDATION_ENABLED=false'
-        );
-      }
-
-      try {
-        licenseManager = new LicenseManager(config.license.apiUrl);
-        await licenseManager.initialize(config.license.key);
-
-        const status = licenseManager.getStatusInfo();
-        if (status.offlineMode) {
-          logger.warn('⚠️  Running in OFFLINE MODE - license validation will be attempted on next startup');
-        } else {
-          logger.info('✓ License validated successfully');
-        }
-      } catch (error) {
-        logger.error('❌ License validation failed', { error: (error as Error).message });
-        logger.error('\n' + '='.repeat(70));
-        logger.error('LICENSE VALIDATION FAILED');
-        logger.error('='.repeat(70));
-        logger.error((error as Error).message);
-        logger.error('='.repeat(70) + '\n');
-        process.exit(1);
-      }
-    } else {
-      logger.warn('⚠️  License validation is DISABLED - only use this in development!');
-    }
 
     // Check database connection (optional — bot works without DB for basic commands)
     let dbConnected = false;
@@ -241,36 +205,6 @@ async function bootstrap(): Promise<void> {
       });
       c.user.setActivity(`${config.discord.prefix}help | Nero Bot`);
 
-      // ── Validate License for Guild ────────────────────────────────────────
-      if (licenseManager && config.license.enabled) {
-        try {
-          const primaryGuild = c.guilds.cache.first();
-          if (!primaryGuild) {
-            logger.error('No guilds found - bot must be in at least one server');
-            await shutdown();
-            return;
-          }
-
-          await licenseManager.validateForGuild(primaryGuild.id);
-          
-          const status = licenseManager.getStatusInfo();
-          if (status.offlineMode) {
-            logger.warn(`⚠️  License validated from cache (offline mode) for guild: ${primaryGuild.name}`);
-          } else {
-            logger.info(`✓ License validated and bound to guild: ${primaryGuild.name} (${primaryGuild.id})`);
-          }
-        } catch (error) {
-          logger.error('❌ License validation failed for guild', { error: (error as Error).message });
-          logger.error('\n' + '='.repeat(70));
-          logger.error('LICENSE VALIDATION FAILED');
-          logger.error('='.repeat(70));
-          logger.error((error as Error).message);
-          logger.error('='.repeat(70) + '\n');
-          logger.error('Bot will shut down in 5 seconds...');
-          setTimeout(() => void shutdown(), 5000);
-          return;
-        }
-      }
 
       // Register store services with the Discord client (needs to happen after login)
       if (saleService && config.store.enabled) {
@@ -521,7 +455,3 @@ process.on('SIGINT', () => void shutdown());
 // Start the application
 void bootstrap();
 
-// Export license manager for commands
-export function getLicenseManager() {
-  return licenseManager;
-}
